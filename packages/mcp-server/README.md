@@ -4,7 +4,7 @@
 [![npm version](https://img.shields.io/npm/v/clearfetch.svg?color=red)](https://www.npmjs.com/package/clearfetch)
 
 > **The Model Context Protocol (MCP) Server for ClearFetch (`clearfetch.dev`)**  
-> Where Jina Reader and Firecrawl fail with `403 Forbidden` on Cloudflare Turnstile, DataDome, PerimeterX, or TLS/JA4 fingerprinting, ClearFetch guarantees clean, token-optimized Markdown and structured JSON extraction for AI agents.
+> Where Jina Reader and Firecrawl fail with `403 Forbidden` on Cloudflare Turnstile, DataDome, PerimeterX, or TLS/JA4 fingerprinting, ClearFetch guarantees clean, token-optimized Markdown, structured JSON extraction, and full-page PNG/WebP screenshots for AI agents.
 
 ---
 
@@ -30,6 +30,7 @@ npx -y clearfetch
 | `clearfetch_read` | Reads any URL (including Cloudflare/DataDome protected pages) as clean, token-optimized Markdown. | `url` (required), `stealth` ("auto" \| "force"), `max_age` (cache TTL in sec), `only_main_content` (bool) |
 | `clearfetch_extract` | Extracts typed JSON matching a strict schema from any webpage. | `url` (required), `json_schema` (required object), `prompt` (optional instruction) |
 | `clearfetch_search` | Searches the web and returns full clean Markdown content of top results in one step. | `query` (required), `limit` (1-10, default 5), `scrape_results` (bool) |
+| `clearfetch_screenshot` | Captures a full-page, Retina HiDPI, mobile, dark-mode, or element-cropped PNG/JPEG/WebP screenshot and returns a native MCP image block. | `url` (required), `format` ("png" \| "jpeg" \| "webp"), `full_page` (bool), `dark_mode` (bool), `block_ads` (bool), `selector` (CSS) |
 
 ---
 
@@ -100,7 +101,8 @@ In your n8n workflow with the **AI Agent** node:
     "autoApprove": [
       "clearfetch_read",
       "clearfetch_extract",
-      "clearfetch_search"
+      "clearfetch_search",
+      "clearfetch_screenshot"
     ]
   }
 }

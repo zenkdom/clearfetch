@@ -1,9 +1,18 @@
 from clearfetch.client import ClearFetch, AsyncClearFetch, ClearFetchError
-from clearfetch.types import ReadResult, ExtractResult, SearchResult, SearchItem, UsageResult, Metadata
+from clearfetch.types import (
+    ReadResult,
+    ExtractResult,
+    SearchResult,
+    SearchItem,
+    ScreenshotResult,
+    ScreenshotMetadata,
+    UsageResult,
+    Metadata,
+)
 from clearfetch.integrations.langchain import ClearFetchLoader
 from clearfetch.integrations.llamaindex import ClearFetchReader
 
-__version__ = "1.0.1"
+__version__ = "1.1.0"
 
 __all__ = [
     "ClearFetch",
@@ -13,6 +22,8 @@ __all__ = [
     "ExtractResult",
     "SearchResult",
     "SearchItem",
+    "ScreenshotResult",
+    "ScreenshotMetadata",
     "UsageResult",
     "Metadata",
     "ClearFetchLoader",

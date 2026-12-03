@@ -9,7 +9,7 @@ import {
   Prompt,
 } from "@modelcontextprotocol/sdk/types.js";
 import { ClearFetchApiClient } from "./client.js";
-import { ReadUrlSchema, ExtractDataSchema, SearchAndReadSchema } from "./tools.js";
+import { ReadUrlSchema, ExtractDataSchema, SearchAndReadSchema, ScreenshotSchema } from "./tools.js";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -21,6 +21,116 @@ export const TOOL_ANNOTATIONS = {
   destructiveHint: false,
   idempotentHint: true,
   openWorldHint: true,
+};
+
+const SCREENSHOT_INPUT_SCHEMA: Tool["inputSchema"] = {
+  type: "object",
+  properties: {
+    url: {
+      type: "string",
+      description: "Public HTTP/HTTPS webpage URL to capture (e.g. https://linear.app/pricing)",
+    },
+    format: {
+      type: "string",
+      enum: ["png", "jpeg", "webp"],
+      default: "png",
+      description: "Output image encoding format: png, jpeg, or webp",
+    },
+    quality: {
+      type: "integer",
+      default: 85,
+      minimum: 1,
+      maximum: 100,
+      description: "Compression quality (1-100) for JPEG and WebP captures",
+    },
+    full_page: {
+      type: "boolean",
+      default: false,
+      description: "Capture the full scrollable webpage height instead of viewport only",
+    },
+    width: {
+      type: "integer",
+      default: 1440,
+      minimum: 320,
+      maximum: 3840,
+      description: "Viewport width in pixels (320-3840)",
+    },
+    height: {
+      type: "integer",
+      default: 900,
+      minimum: 240,
+      maximum: 2160,
+      description: "Viewport height in pixels (240-2160)",
+    },
+    device_scale_factor: {
+      type: "number",
+      default: 1,
+      minimum: 1,
+      maximum: 3,
+      description: "Retina/HiDPI pixel density multiplier (1-3)",
+    },
+    is_mobile: {
+      type: "boolean",
+      default: false,
+      description: "Emulate mobile viewport and touch events",
+    },
+    dark_mode: {
+      type: "boolean",
+      default: false,
+      description: "Emulate prefers-color-scheme: dark media query",
+    },
+    block_ads: {
+      type: "boolean",
+      default: true,
+      description: "Block ads, trackers, and cookie-consent banners before capture",
+    },
+    omit_background: {
+      type: "boolean",
+      default: false,
+      description: "Render transparent background for PNG and WebP captures",
+    },
+    selector: {
+      type: "string",
+      description: "Optional CSS selector to crop tightly around a specific DOM element",
+    },
+    wait_for_selector: {
+      type: "string",
+      description: "Optional CSS selector to wait for before taking the screenshot",
+    },
+    hide_selectors: {
+      type: "array",
+      items: { type: "string" },
+      description: "Optional CSS selectors to hide before capture",
+    },
+    delay_ms: {
+      type: "integer",
+      default: 400,
+      minimum: 0,
+      maximum: 15000,
+      description: "Extra settle delay in milliseconds (0-15000) after page load",
+    },
+    timeout: {
+      type: "integer",
+      default: 45,
+      minimum: 5,
+      maximum: 120,
+      description: "Navigation timeout in seconds (5-120)",
+    },
+    stealth: {
+      type: "string",
+      enum: ["auto", "force"],
+      default: "auto",
+      description: "Anti-bot stealth browser mode ('auto' or 'force')",
+    },
+    max_age: {
+      type: "integer",
+      default: 0,
+      minimum: 0,
+      maximum: 86400,
+      description: "Optional cache TTL in seconds (0 forces fresh capture)",
+    },
+  },
+  required: ["url"],
 };
 
 export const TOOLS: (Tool & {
@@ -128,6 +238,14 @@ export const TOOLS: (Tool & {
     ...TOOL_ANNOTATIONS,
   },
   {
+    name: "clearfetch_screenshot",
+    description:
+      "Capture a pixel-perfect PNG, JPEG, or WebP screenshot of any live webpage (full-page, Retina HiDPI, mobile, dark mode, ad/cookie-banner free, or CSS-element cropped) with built-in anti-bot bypass and native image output for AI vision.",
+    inputSchema: SCREENSHOT_INPUT_SCHEMA,
+    annotations: TOOL_ANNOTATIONS,
+    ...TOOL_ANNOTATIONS,
+  },
+  {
     name: "read_url",
     description:
       "Alias for clearfetch_read: Read any URL as clean, token-optimized Markdown with automatic anti-bot bypass.",
@@ -218,6 +336,14 @@ export const TOOLS: (Tool & {
     annotations: TOOL_ANNOTATIONS,
     ...TOOL_ANNOTATIONS,
   },
+  {
+    name: "take_screenshot",
+    description:
+      "Alias for clearfetch_screenshot: Capture a full-page, dark-mode, mobile, or element-cropped screenshot (PNG/JPEG/WebP) with anti-bot bypass.",
+    inputSchema: SCREENSHOT_INPUT_SCHEMA,
+    annotations: TOOL_ANNOTATIONS,
+    ...TOOL_ANNOTATIONS,
+  },
 ];
 
 const PROMPTS: Prompt[] = [
@@ -254,13 +380,24 @@ const PROMPTS: Prompt[] = [
       },
     ],
   },
+  {
+    name: "capture_visual_audit",
+    description: "Capture a screenshot of any webpage and visually inspect its UI, layout, or pricing",
+    arguments: [
+      {
+        name: "url",
+        description: "Target webpage URL to screenshot (e.g. https://clearfetch.dev/pricing)",
+        required: true,
+      },
+    ],
+  },
 ];
 
 export function createServer(): Server {
   const server = new Server(
     {
       name: "clearfetch",
-      version: "1.0.3",
+      version: "1.1.0",
     },
     {
       capabilities: {
@@ -322,6 +459,20 @@ export function createServer(): Server {
         ],
       };
     }
+    if (name === "capture_visual_audit") {
+      const url = args?.url || "https://clearfetch.dev";
+      return {
+        messages: [
+          {
+            role: "user",
+            content: {
+              type: "text",
+              text: `Please use the clearfetch_screenshot tool on ${url} with full_page=true and block_ads=true, then review the rendered visual design and key UI details.`,
+            },
+          },
+        ],
+      };
+    }
     throw new Error(`Unknown prompt requested: ${name}`);
   });
 
@@ -372,6 +523,24 @@ export function createServer(): Server {
             {
               type: "text",
               text: `# Search Results for: "${res.query}"\n\n${formattedResults}\n\n---\n*Total tokens: ${res.total_estimated_tokens}, Results count: ${res.count}*`,
+            },
+          ],
+        };
+      }
+
+      if (name === "clearfetch_screenshot" || name === "take_screenshot") {
+        const validated = ScreenshotSchema.parse(args);
+        const res = await client.captureScreenshot(validated);
+        return {
+          content: [
+            {
+              type: "image",
+              data: res.image_base64,
+              mimeType: res.mime_type,
+            },
+            {
+              type: "text",
+              text: `Captured ${res.format.toUpperCase()} screenshot of ${res.final_url || res.url} (${res.width}x${res.height}, full_page=${res.full_page}, size=${res.size_bytes} bytes, title="${res.page_title}", cached=${res.metadata.cached}, latency=${res.metadata.latency_ms}ms, credits=${res.metadata.credits_used})`,
             },
           ],
         };

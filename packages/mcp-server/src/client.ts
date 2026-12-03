@@ -67,6 +67,49 @@ export interface SearchAndReadResponse {
   credits_used: number;
 }
 
+export interface ScreenshotParams {
+  url: string;
+  format?: "png" | "jpeg" | "webp";
+  quality?: number;
+  full_page?: boolean;
+  width?: number;
+  height?: number;
+  device_scale_factor?: number;
+  is_mobile?: boolean;
+  dark_mode?: boolean;
+  block_ads?: boolean;
+  omit_background?: boolean;
+  selector?: string;
+  wait_for_selector?: string;
+  hide_selectors?: string[];
+  delay_ms?: number;
+  timeout?: number;
+  stealth?: "auto" | "force";
+  max_age?: number;
+}
+
+export interface ScreenshotResponse {
+  success: boolean;
+  url: string;
+  final_url: string;
+  page_title: string;
+  format: "png" | "jpeg" | "webp";
+  mime_type: string;
+  width: number;
+  height: number;
+  full_page: boolean;
+  size_bytes: number;
+  image_base64: string;
+  data_uri: string;
+  metadata: {
+    status_code: number;
+    cached: boolean;
+    stealth_used: boolean;
+    latency_ms: number;
+    credits_used: number;
+  };
+}
+
 export class ClearFetchApiClient {
   private baseUrl: string;
   private apiKey: string;
@@ -86,7 +129,7 @@ export class ClearFetchApiClient {
     const url = `${this.baseUrl}${endpoint}`;
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
-      "User-Agent": "ClearFetch-MCP-Server/1.0.1",
+      "User-Agent": "ClearFetch-MCP-Server/1.1.0",
     };
 
     if (this.apiKey) {
@@ -138,6 +181,30 @@ export class ClearFetchApiClient {
       query: params.query,
       limit: params.limit ?? 5,
       scrape_results: params.scrape_results ?? true,
+    });
+  }
+
+  async captureScreenshot(params: ScreenshotParams): Promise<ScreenshotResponse> {
+    return this.request<ScreenshotResponse>("/v1/screenshot", {
+      url: params.url,
+      format: params.format || "png",
+      quality: params.quality ?? 85,
+      full_page: params.full_page ?? false,
+      width: params.width ?? 1440,
+      height: params.height ?? 900,
+      device_scale_factor: params.device_scale_factor ?? 1.0,
+      is_mobile: params.is_mobile ?? false,
+      dark_mode: params.dark_mode ?? false,
+      block_ads: params.block_ads ?? true,
+      omit_background: params.omit_background ?? false,
+      selector: params.selector,
+      wait_for_selector: params.wait_for_selector,
+      hide_selectors: params.hide_selectors,
+      delay_ms: params.delay_ms ?? 400,
+      timeout: params.timeout ?? 45,
+      stealth: params.stealth || "auto",
+      max_age: params.max_age ?? 0,
+      response_type: "json",
     });
   }
 }

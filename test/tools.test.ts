@@ -1,18 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TOOLS, TOOL_ANNOTATIONS, createServer } from "../packages/mcp-server/dist/index.js";
-import { ReadUrlSchema, ExtractDataSchema, SearchAndReadSchema } from "../packages/mcp-server/dist/tools.js";
+import { ReadUrlSchema, ExtractDataSchema, SearchAndReadSchema, ScreenshotSchema } from "../packages/mcp-server/dist/tools.js";
 
 test("MCP Tool Annotations - all four hints declared on every tool", () => {
-  assert.ok(TOOLS.length >= 3, "Expected at least 3 tools declared");
+  assert.ok(TOOLS.length >= 4, "Expected at least 4 tools declared");
 
   const requiredTools = [
     "clearfetch_read",
     "clearfetch_extract",
     "clearfetch_search",
+    "clearfetch_screenshot",
     "read_url",
     "extract_structured_data",
     "search_and_read",
+    "take_screenshot",
   ];
 
   for (const toolName of requiredTools) {

@@ -1,6 +1,18 @@
+import base64
 import pytest
+import httpx
+from unittest.mock import patch
 from clearfetch import ClearFetch, AsyncClearFetch
-from clearfetch.types import Metadata, ReadResult, ExtractResult, SearchItem, SearchResult, UsageResult
+from clearfetch.types import (
+    Metadata,
+    ReadResult,
+    ExtractResult,
+    SearchItem,
+    SearchResult,
+    ScreenshotMetadata,
+    ScreenshotResult,
+    UsageResult,
+)
 from clearfetch.client import ClearFetchError
 
 def test_client_init_requires_key():
@@ -44,3 +56,126 @@ def test_error_class():
     assert err.status_code == 401
     assert err.details == {"detail": "Bad Key"}
     assert str(err) == "Unauthorized"
+
+
+def test_screenshot_result_and_save(tmp_path):
+    raw = b"\x89PNG\r\n\x1a\nfake"
+    b64 = base64.b64encode(raw).decode("utf-8")
+    meta = ScreenshotMetadata(
+        status_code=200,
+        cached=False,
+        stealth_used=True,
+        latency_ms=820,
+        credits_used=3,
+    )
+    res = ScreenshotResult(
+        success=True,
+        url="https://example.com",
+        final_url="https://example.com/",
+        page_title="Example",
+        format="png",
+        mime_type="image/png",
+        width=1440,
+        height=900,
+        full_page=True,
+        size_bytes=len(raw),
+        image_base64=b64,
+        data_uri=f"data:image/png;base64,{b64}",
+        metadata=meta,
+    )
+    assert res.image_bytes == raw
+    out_file = tmp_path / "shot.png"
+    res.save(str(out_file))
+    assert out_file.read_bytes() == raw
+
+
+def test_sync_screenshot_client_call(tmp_path):
+    raw = b"\x89PNG\r\n\x1a\nfake-sync"
+    b64 = base64.b64encode(raw).decode("utf-8")
+    mock_payload = {
+        "success": True,
+        "url": "https://example.com",
+        "final_url": "https://example.com/",
+        "page_title": "Example Domain",
+        "format": "png",
+        "mime_type": "image/png",
+        "width": 1280,
+        "height": 720,
+        "full_page": True,
+        "size_bytes": len(raw),
+        "image_base64": b64,
+        "data_uri": f"data:image/png;base64,{b64}",
+        "metadata": {
+            "status_code": 200,
+            "cached": False,
+            "stealth_used": True,
+            "latency_ms": 910,
+            "credits_used": 3,
+        },
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/v1/screenshot"
+        return httpx.Response(200, json=mock_payload)
+
+    transport = httpx.MockTransport(handler)
+    orig_client = httpx.Client
+
+    def mocked_client(*args, **kwargs):
+        kwargs["transport"] = transport
+        return orig_client(*args, **kwargs)
+
+    out_path = tmp_path / "out.png"
+    with patch("clearfetch.client.httpx.Client", side_effect=mocked_client):
+        client = ClearFetch(api_key="cf_live_test123")
+        res = client.screenshot("https://example.com", full_page=True, width=1280, height=720, output_path=str(out_path))
+
+    assert res.width == 1280
+    assert res.metadata.credits_used == 3
+    assert out_path.read_bytes() == raw
+
+
+@pytest.mark.asyncio
+async def test_async_screenshot_client_call():
+    raw = b"\x89PNG\r\n\x1a\nfake-async"
+    b64 = base64.b64encode(raw).decode("utf-8")
+    mock_payload = {
+        "success": True,
+        "url": "https://example.com",
+        "final_url": "https://example.com/",
+        "page_title": "Example Domain",
+        "format": "webp",
+        "mime_type": "image/webp",
+        "width": 390,
+        "height": 844,
+        "full_page": False,
+        "size_bytes": len(raw),
+        "image_base64": b64,
+        "data_uri": f"data:image/webp;base64,{b64}",
+        "metadata": {
+            "status_code": 200,
+            "cached": False,
+            "stealth_used": True,
+            "latency_ms": 650,
+            "credits_used": 3,
+        },
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/v1/screenshot"
+        return httpx.Response(200, json=mock_payload)
+
+    transport = httpx.MockTransport(handler)
+    orig_async = httpx.AsyncClient
+
+    def mocked_async_client(*args, **kwargs):
+        kwargs["transport"] = transport
+        return orig_async(*args, **kwargs)
+
+    with patch("clearfetch.client.httpx.AsyncClient", side_effect=mocked_async_client):
+        client = AsyncClearFetch(api_key="cf_live_test123")
+        res = await client.screenshot("https://example.com", format="webp", is_mobile=True, width=390, height=844)
+
+    assert res.format == "webp"
+    assert res.width == 390
+    assert res.image_bytes == raw

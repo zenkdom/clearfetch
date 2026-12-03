@@ -11,9 +11,9 @@
 [![Node.js 18+](https://img.shields.io/badge/node-18+-green.svg)](https://nodejs.org/)
 
 **The Official Model Context Protocol (MCP) Server & Client SDKs for ClearFetch.**  
-*Bypass Cloudflare Turnstile, DataDome, and anti-bot challenges to deliver clean, token-optimized Markdown and structured JSON directly into your AI workflows.*
+*Bypass Cloudflare Turnstile, DataDome, and anti-bot challenges to deliver clean, token-optimized Markdown, structured JSON, and full-page PNG/WebP screenshots directly into your AI workflows.*
 
-[Website](https://clearfetch.dev) • [API Documentation](https://clearfetch.dev/docs) • [PyPI SDK](https://pypi.org/project/clearfetch/) • [npm MCP Server](https://www.npmjs.com/package/clearfetch)
+[Website](https://clearfetch.dev) • [Web Screenshot API](https://clearfetch.dev/screenshot) • [API Documentation](https://clearfetch.dev/docs) • [PyPI SDK](https://pypi.org/project/clearfetch/) • [npm MCP Server](https://www.npmjs.com/package/clearfetch)
 
 </div>
 
@@ -61,6 +61,7 @@ npx -y clearfetch
 - `clearfetch_read`: Fetches any protected URL and returns token-optimized, clean Markdown.
 - `clearfetch_extract`: Extracts strictly-typed JSON matching your provided JSON schema.
 - `clearfetch_search`: Performs concurrent web search and scrapes top results into a single context object.
+- `clearfetch_screenshot`: Captures full-page, Retina HiDPI, mobile, dark-mode, or element-cropped PNG/JPEG/WebP screenshots and returns native MCP image output for AI vision.
 
 ---
 
@@ -93,6 +94,17 @@ schema = {
 }
 data = client.extract("https://www.bloomberg.com/markets", schema=schema)
 print(data.data)
+
+# 3. Capture a full-page dark-mode screenshot (PNG/JPEG/WebP)
+shot = client.screenshot(
+    "https://linear.app/pricing",
+    format="png",
+    full_page=True,
+    dark_mode=True,
+    block_ads=True,
+    output_path="pricing.png",
+)
+print(f"Screenshot captured: {shot.width}x{shot.height} ({shot.size_bytes} bytes)")
 ```
 
 #### LangChain Integration
@@ -168,6 +180,23 @@ curl -X POST https://api.clearfetch.dev/v1/search \
     "scrape_results": true
   }'
 ```
+
+### Web Screenshot API (`POST / GET https://api.clearfetch.dev/v1/screenshot`)
+```bash
+curl -X POST https://api.clearfetch.dev/v1/screenshot \
+  -H "Authorization: Bearer cf_live_your_api_key_here" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://linear.app/pricing",
+    "format": "png",
+    "full_page": true,
+    "dark_mode": true,
+    "block_ads": true,
+    "width": 1440,
+    "height": 900
+  }'
+```
+*(Pass `"response_type": "binary"` to stream raw image bytes directly instead of JSON base64.)*
 
 ---
 

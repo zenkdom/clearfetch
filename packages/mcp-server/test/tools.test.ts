@@ -1,19 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TOOLS, TOOL_ANNOTATIONS, createServer } from "../dist/index.js";
-import { ReadUrlSchema, ExtractDataSchema, SearchAndReadSchema } from "../dist/tools.js";
+import { ReadUrlSchema, ExtractDataSchema, SearchAndReadSchema, ScreenshotSchema } from "../dist/tools.js";
 import { ListToolsRequestSchema, ListPromptsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 
 test("MCP Tool Annotations - all four hints declared on every tool", () => {
-  assert.ok(TOOLS.length >= 3, "Expected at least 3 tools declared");
+  assert.ok(TOOLS.length >= 4, "Expected at least 4 tools declared");
 
   const requiredTools = [
     "clearfetch_read",
     "clearfetch_extract",
     "clearfetch_search",
+    "clearfetch_screenshot",
     "read_url",
     "extract_structured_data",
     "search_and_read",
+    "take_screenshot",
   ];
 
   for (const toolName of requiredTools) {
@@ -70,11 +72,26 @@ test("Zod validation schemas - validate valid payloads", () => {
   assert.strictEqual(validSearch.query, "clearfetch mcp bypass turnstile");
   assert.strictEqual(validSearch.limit, 5);
   assert.strictEqual(validSearch.scrape_results, true);
+
+  // 4. ScreenshotSchema
+  const validShot = ScreenshotSchema.parse({
+    url: "https://example.com",
+    format: "webp",
+    full_page: true,
+    dark_mode: true,
+  });
+  assert.strictEqual(validShot.url, "https://example.com");
+  assert.strictEqual(validShot.format, "webp");
+  assert.strictEqual(validShot.full_page, true);
+  assert.strictEqual(validShot.dark_mode, true);
+  assert.strictEqual(validShot.block_ads, true);
 });
 
 test("Zod validation schemas - reject invalid inputs", () => {
   // Invalid URL
   assert.throws(() => ReadUrlSchema.parse({ url: "not-a-valid-url" }));
+  assert.throws(() => ScreenshotSchema.parse({ url: "not-a-valid-url" }));
+  assert.throws(() => ScreenshotSchema.parse({ url: "https://example.com", width: 100 }));
 
   // Missing query
   assert.throws(() => SearchAndReadSchema.parse({}));

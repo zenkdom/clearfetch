@@ -79,7 +79,25 @@ print(result.data)
 
 ---
 
-### 4. LangChain Integration
+### 4. Capture Website Screenshots (Full-Page, Dark Mode, Mobile, Element Crop)
+
+```python
+shot = client.screenshot(
+    url="https://linear.app/pricing",
+    format="png",
+    full_page=True,
+    dark_mode=True,
+    block_ads=True,
+    device_scale_factor=2.0,
+    output_path="linear_pricing.png"
+)
+
+print(f"Captured {shot.width}x{shot.height} ({shot.size_bytes} bytes)")
+```
+
+---
+
+### 5. LangChain Integration
 
 ```python
 from clearfetch import ClearFetchLoader
@@ -95,7 +113,7 @@ print(docs[0].page_content)
 
 ---
 
-### 5. CLI Terminal Usage
+### 6. CLI Terminal Usage
 
 ```bash
 # Export your key
@@ -106,6 +124,9 @@ clearfetch read https://example.com
 
 # Live search and bundle
 clearfetch search "Autonomous AI agents" --limit 3
+
+# Capture a full-page dark-mode screenshot
+clearfetch screenshot https://example.com --full-page --dark-mode --output page.png
 ```
 
 ---

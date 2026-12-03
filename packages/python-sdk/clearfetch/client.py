@@ -1,7 +1,85 @@
 import os
 import httpx
 from typing import Dict, Any, Optional, List
-from clearfetch.types import ReadResult, ExtractResult, SearchResult, SearchItem, UsageResult, Metadata
+from clearfetch.types import (
+    ReadResult,
+    ExtractResult,
+    SearchResult,
+    SearchItem,
+    ScreenshotResult,
+    ScreenshotMetadata,
+    UsageResult,
+    Metadata,
+)
+
+
+def _build_screenshot_payload(
+    url: str,
+    format: str = "png",
+    quality: int = 85,
+    full_page: bool = False,
+    width: int = 1440,
+    height: int = 900,
+    device_scale_factor: float = 1.0,
+    is_mobile: bool = False,
+    dark_mode: bool = False,
+    block_ads: bool = True,
+    omit_background: bool = False,
+    selector: Optional[str] = None,
+    wait_for_selector: Optional[str] = None,
+    hide_selectors: Optional[List[str]] = None,
+    delay_ms: int = 400,
+    timeout: int = 45,
+    stealth: str = "auto",
+    max_age: int = 0,
+) -> Dict[str, Any]:
+    payload: Dict[str, Any] = {
+        "url": url,
+        "format": format,
+        "quality": quality,
+        "full_page": full_page,
+        "width": width,
+        "height": height,
+        "device_scale_factor": device_scale_factor,
+        "is_mobile": is_mobile,
+        "dark_mode": dark_mode,
+        "block_ads": block_ads,
+        "omit_background": omit_background,
+        "delay_ms": delay_ms,
+        "timeout": timeout,
+        "stealth": stealth,
+        "max_age": max_age,
+        "response_type": "json",
+    }
+    if selector:
+        payload["selector"] = selector
+    if wait_for_selector:
+        payload["wait_for_selector"] = wait_for_selector
+    if hide_selectors:
+        payload["hide_selectors"] = hide_selectors
+    return payload
+
+
+def _parse_screenshot_result(data: Dict[str, Any], output_path: Optional[str] = None) -> ScreenshotResult:
+    meta = data["metadata"]
+    result = ScreenshotResult(
+        success=data["success"],
+        url=data["url"],
+        final_url=data.get("final_url", data["url"]),
+        page_title=data.get("page_title", ""),
+        format=data["format"],
+        mime_type=data["mime_type"],
+        width=data["width"],
+        height=data["height"],
+        full_page=data["full_page"],
+        size_bytes=data["size_bytes"],
+        image_base64=data["image_base64"],
+        data_uri=data["data_uri"],
+        metadata=ScreenshotMetadata(**meta),
+    )
+    if output_path:
+        result.save(output_path)
+    return result
 
 class ClearFetchError(Exception):
     """Base exception for ClearFetch API errors."""
@@ -30,7 +108,7 @@ class ClearFetch:
         self._headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
-            "User-Agent": "ClearFetch-Python-SDK/1.0.1"
+            "User-Agent": "ClearFetch-Python-SDK/1.1.0"
         }
 
     def _handle_response(self, response: httpx.Response) -> Dict[str, Any]:
@@ -146,6 +224,58 @@ class ClearFetch:
                 credits_used=data["credits_used"]
             )
 
+    def screenshot(
+        self,
+        url: str,
+        format: str = "png",
+        quality: int = 85,
+        full_page: bool = False,
+        width: int = 1440,
+        height: int = 900,
+        device_scale_factor: float = 1.0,
+        is_mobile: bool = False,
+        dark_mode: bool = False,
+        block_ads: bool = True,
+        omit_background: bool = False,
+        selector: Optional[str] = None,
+        wait_for_selector: Optional[str] = None,
+        hide_selectors: Optional[List[str]] = None,
+        delay_ms: int = 400,
+        timeout: int = 45,
+        stealth: str = "auto",
+        max_age: int = 0,
+        output_path: Optional[str] = None,
+    ) -> ScreenshotResult:
+        """Captures a full-page, mobile, dark-mode, or element screenshot (PNG/JPEG/WebP)."""
+        payload = _build_screenshot_payload(
+            url=url,
+            format=format,
+            quality=quality,
+            full_page=full_page,
+            width=width,
+            height=height,
+            device_scale_factor=device_scale_factor,
+            is_mobile=is_mobile,
+            dark_mode=dark_mode,
+            block_ads=block_ads,
+            omit_background=omit_background,
+            selector=selector,
+            wait_for_selector=wait_for_selector,
+            hide_selectors=hide_selectors,
+            delay_ms=delay_ms,
+            timeout=timeout,
+            stealth=stealth,
+            max_age=max_age,
+        )
+        with httpx.Client(timeout=self.timeout) as client:
+            resp = client.post(
+                f"{self.base_url}/v1/screenshot",
+                headers=self._headers,
+                json=payload,
+            )
+            data = self._handle_response(resp)
+            return _parse_screenshot_result(data, output_path=output_path)
+
     def get_usage(self) -> UsageResult:
         """Retrieves account balance and recent telemetry logs."""
         with httpx.Client(timeout=self.timeout) as client:
@@ -180,7 +310,7 @@ class AsyncClearFetch:
         self._headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
-            "User-Agent": "ClearFetch-Python-AsyncSDK/1.0.1"
+            "User-Agent": "ClearFetch-Python-AsyncSDK/1.1.0"
         }
 
     def _handle_response(self, response: httpx.Response) -> Dict[str, Any]:
@@ -292,6 +422,58 @@ class AsyncClearFetch:
                 total_estimated_tokens=data["total_estimated_tokens"],
                 credits_used=data["credits_used"]
             )
+
+    async def screenshot(
+        self,
+        url: str,
+        format: str = "png",
+        quality: int = 85,
+        full_page: bool = False,
+        width: int = 1440,
+        height: int = 900,
+        device_scale_factor: float = 1.0,
+        is_mobile: bool = False,
+        dark_mode: bool = False,
+        block_ads: bool = True,
+        omit_background: bool = False,
+        selector: Optional[str] = None,
+        wait_for_selector: Optional[str] = None,
+        hide_selectors: Optional[List[str]] = None,
+        delay_ms: int = 400,
+        timeout: int = 45,
+        stealth: str = "auto",
+        max_age: int = 0,
+        output_path: Optional[str] = None,
+    ) -> ScreenshotResult:
+        """Asynchronously captures a website screenshot (PNG/JPEG/WebP)."""
+        payload = _build_screenshot_payload(
+            url=url,
+            format=format,
+            quality=quality,
+            full_page=full_page,
+            width=width,
+            height=height,
+            device_scale_factor=device_scale_factor,
+            is_mobile=is_mobile,
+            dark_mode=dark_mode,
+            block_ads=block_ads,
+            omit_background=omit_background,
+            selector=selector,
+            wait_for_selector=wait_for_selector,
+            hide_selectors=hide_selectors,
+            delay_ms=delay_ms,
+            timeout=timeout,
+            stealth=stealth,
+            max_age=max_age,
+        )
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            resp = await client.post(
+                f"{self.base_url}/v1/screenshot",
+                headers=self._headers,
+                json=payload,
+            )
+            data = self._handle_response(resp)
+            return _parse_screenshot_result(data, output_path=output_path)
 
     async def get_usage(self) -> UsageResult:
         async with httpx.AsyncClient(timeout=self.timeout) as client:

@@ -1,7 +1,7 @@
 # n8n-nodes-clearfetch
 
 > **Official n8n Community Node for ClearFetch ([clearfetch.dev](https://clearfetch.dev))**  
-> Easily bypass Cloudflare Turnstile, DataDome, and strict anti-bot protections to extract clean Markdown and structured JSON directly in your n8n workflows.
+> Easily bypass Cloudflare Turnstile, DataDome, and strict anti-bot protections to extract clean Markdown, structured JSON, and full-page PNG/WebP screenshots directly in your n8n workflows.
 
 ---
 
@@ -30,6 +30,7 @@
 - **Web Scraper & Reader (`/v1/read`):** Unblocks any target URL and converts it into token-optimized Markdown.
 - **Structured JSON Extractor (`/v1/extract`):** Enforces a strict JSON Schema via an LLM.
 - **Web Search & RAG Context (`/v1/search`):** Concurrently searches and fetches top results into clean Markdown.
+- **Web Screenshot (`/v1/screenshot`):** Captures full-page, mobile, dark-mode, or element-cropped PNG/JPEG/WebP screenshots with automatic ad/cookie blocking, attaching binary image data (`data`) ready for Slack, Telegram, S3, or AI Vision nodes.
 
 ---
 

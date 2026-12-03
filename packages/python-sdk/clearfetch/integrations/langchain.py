@@ -19,7 +19,7 @@ class ClearFetchLoader:
         try:
             from langchain_core.documents import Document
         except ImportError:
-            # Fallback mock Document class if langchain_core is not installed
+            # Fallback lightweight Document container if langchain_core is not installed
             from dataclasses import dataclass
             @dataclass
             class Document:
