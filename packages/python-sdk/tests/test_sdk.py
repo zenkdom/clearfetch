@@ -179,3 +179,47 @@ async def test_async_screenshot_client_call():
     assert res.format == "webp"
     assert res.width == 390
     assert res.image_bytes == raw
+
+
+def test_langchain_and_crewai_tools():
+    from clearfetch import ClearFetchTool
+    from clearfetch.crewai import ClearFetchTool as CrewClearFetchTool
+    from clearfetch.integrations.langchain import ClearFetchTool as LangChainClearFetchTool
+
+    assert ClearFetchTool is LangChainClearFetchTool
+
+    mock_payload = {
+        "success": True,
+        "url": "https://example.com",
+        "title": "Example Domain",
+        "description": "Example page summary",
+        "markdown": "# Example Domain\nClean markdown.",
+        "links": [],
+        "metadata": {
+            "status_code": 200,
+            "cached": False,
+            "stealth_used": False,
+            "estimated_tokens": 12,
+            "latency_ms": 95,
+            "credits_used": 1,
+        },
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/v1/read"
+        return httpx.Response(200, json=mock_payload)
+
+    transport = httpx.MockTransport(handler)
+    orig_client = httpx.Client
+
+    def mocked_client(*args, **kwargs):
+        kwargs["transport"] = transport
+        return orig_client(*args, **kwargs)
+
+    with patch("clearfetch.client.httpx.Client", side_effect=mocked_client):
+        lc_tool = LangChainClearFetchTool(api_key="cf_live_test123")
+        crew_tool = CrewClearFetchTool(api_key="cf_live_test123")
+
+        assert lc_tool.run("https://example.com") == "# Example Domain\nClean markdown."
+        assert crew_tool.run("https://example.com") == "# Example Domain\nClean markdown."
+        assert crew_tool("https://example.com") == "# Example Domain\nClean markdown."

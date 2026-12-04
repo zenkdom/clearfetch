@@ -55,9 +55,16 @@ asyncio.run(main())
 
 ---
 
-### 3. Extract Typed Structured JSON (LLM Schema Enforcement)
+### 3. Extract Typed Structured JSON (AI Schema Enforcement)
+
+Pass a `json_schema` and natural-language `prompt` to extract validated structured JSON with built-in AI inference (3 credits on success, **0 credits on failure or block**):
 
 ```python
+import asyncio
+from clearfetch import AsyncClearFetch, ClearFetch
+
+client = ClearFetch(api_key="cf_live_your_key_here")
+
 schema = {
     "type": "object",
     "properties": {
@@ -71,10 +78,22 @@ schema = {
 result = client.extract(
     url="https://www.bloomberg.com/markets",
     json_schema=schema,
-    prompt="Extract top market index status"
+    prompt="Extract the main headline and top market index status",
+    stealth="auto"
 )
 
 print(result.data)
+print("Credits used:", result.metadata.credits_used)  # 3 on success
+
+# Async usage:
+async def extract_async():
+    async_client = AsyncClearFetch(api_key="cf_live_your_key_here")
+    res = await async_client.extract(
+        url="https://www.bloomberg.com/markets",
+        json_schema=schema,
+        prompt="Extract top market index status"
+    )
+    print(res.data)
 ```
 
 ---
@@ -97,18 +116,26 @@ print(f"Captured {shot.width}x{shot.height} ({shot.size_bytes} bytes)")
 
 ---
 
-### 5. LangChain Integration
+### 5. LangChain & CrewAI Integrations
 
 ```python
-from clearfetch import ClearFetchLoader
+from clearfetch import ClearFetchLoader, ClearFetchTool
+from clearfetch.crewai import ClearFetchTool as CrewClearFetchTool
 
+# Document loader for RAG pipelines
 loader = ClearFetchLoader(
     urls=["https://www.reddit.com/r/technology"],
     api_key="cf_live_your_key_here"
 )
-
 docs = loader.load()
 print(docs[0].page_content)
+
+# Agent tool wrapper for LangChain / CrewAI
+tool = ClearFetchTool(api_key="cf_live_your_key_here")
+markdown = tool.run("https://docs.stripe.com/api")
+
+crew_tool = CrewClearFetchTool(api_key="cf_live_your_key_here")
+crew_markdown = crew_tool("https://docs.stripe.com/api")
 ```
 
 ---
@@ -121,6 +148,9 @@ export CLEARFETCH_API_KEY="cf_live_..."
 
 # Scrape to Markdown
 clearfetch read https://example.com
+
+# AI Structured JSON Extraction (Prompt + JSON Schema file)
+clearfetch extract https://store.example.com/item/123 --schema schema.json --prompt "Extract product name and USD price"
 
 # Live search and bundle
 clearfetch search "Autonomous AI agents" --limit 3

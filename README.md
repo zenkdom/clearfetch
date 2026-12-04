@@ -59,9 +59,38 @@ npx -y clearfetch
 
 #### Available MCP Tools
 - `clearfetch_read`: Fetches any protected URL and returns token-optimized, clean Markdown.
-- `clearfetch_extract`: Extracts strictly-typed JSON matching your provided JSON schema.
+- `clearfetch_extract`: Fetches any protected URL and runs **AI structured extraction** using your natural-language `prompt` and `json_schema` to return strictly-typed JSON (3 credits on success, **0 credits on failure**).
 - `clearfetch_search`: Performs concurrent web search and scrapes top results into a single context object.
 - `clearfetch_screenshot`: Captures full-page, Retina HiDPI, mobile, dark-mode, or element-cropped PNG/JPEG/WebP screenshots and returns native MCP image output for AI vision.
+
+#### Example MCP Tool Call (`clearfetch_extract` — AI Extraction)
+```json
+{
+  "name": "clearfetch_extract",
+  "arguments": {
+    "url": "https://quotes.toscrape.com/",
+    "prompt": "Extract the top 2 quotes and author names",
+    "json_schema": {
+      "type": "object",
+      "properties": {
+        "quotes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": { "type": "string" },
+              "author": { "type": "string" }
+            },
+            "required": ["text", "author"]
+          }
+        }
+      },
+      "required": ["quotes"]
+    },
+    "stealth": "auto"
+  }
+}
+```
 
 ---
 
@@ -83,7 +112,7 @@ doc = client.read("https://www.bloomberg.com/markets", stealth="auto")
 print(doc.title)
 print(doc.markdown)
 
-# 2. Extract structured JSON using JSON Schema
+# 2. AI Structured Extraction (Prompt + JSON Schema)
 schema = {
     "type": "object",
     "properties": {
@@ -92,8 +121,14 @@ schema = {
     },
     "required": ["market_indices"]
 }
-data = client.extract("https://www.bloomberg.com/markets", schema=schema)
-print(data.data)
+result = client.extract(
+    url="https://www.bloomberg.com/markets",
+    json_schema=schema,
+    prompt="Extract the main market indices and top headline stories",
+    stealth="auto"
+)
+print(result.data)
+print("Credits used:", result.metadata.credits_used)  # 3 on success, 0 on error
 
 # 3. Capture a full-page dark-mode screenshot (PNG/JPEG/WebP)
 shot = client.screenshot(
@@ -124,6 +159,20 @@ reader = ClearFetchReader(api_key="cf_live_your_api_key_here")
 documents = reader.load_data(urls=["https://en.wikipedia.org/wiki/Artificial_intelligence"])
 ```
 
+#### LangChain / CrewAI Tool & CLI
+```python
+from clearfetch import ClearFetchTool
+from clearfetch.crewai import ClearFetchTool as CrewClearFetchTool
+
+tool = ClearFetchTool(api_key="cf_live_your_api_key_here")
+markdown = tool.run("https://docs.stripe.com/api")
+```
+```bash
+# Run AI structured extraction directly from the CLI
+export CLEARFETCH_API_KEY="cf_live_your_api_key_here"
+clearfetch extract https://store.example.com/item/123 --schema schema.json --prompt "Extract product name and USD price"
+```
+
 ---
 
 ### 3. n8n Community Node (`n8n-nodes-clearfetch`)
@@ -132,6 +181,8 @@ In your n8n instance:
 1. Navigate to **Settings → Community Nodes**.
 2. Click **Install a community node**.
 3. Enter `n8n-nodes-clearfetch` and confirm.
+
+Supports all 4 operations, including **Structured JSON Extractor** (`url`, `jsonSchema`, `prompt`, `stealth`). See [`packages/n8n-nodes-clearfetch/README.md`](./packages/n8n-nodes-clearfetch/README.md) for full workflow configuration examples.
 
 ---
 
@@ -151,22 +202,48 @@ curl -X POST https://api.clearfetch.dev/v1/read \
   }'
 ```
 
-### Extract Structured Data (`POST https://api.clearfetch.dev/v1/extract`)
+### Extract Structured Data with AI (`POST https://api.clearfetch.dev/v1/extract`)
+Fetches the target webpage (automatically escalating stealth bypass on Cloudflare/DataDome if needed) and instructs the built-in ClearFetch AI extraction model via `prompt` + `json_schema` to return strictly validated JSON. Costs **3 credits** on success, **0 credits** on failure or block.
+
 ```bash
 curl -X POST https://api.clearfetch.dev/v1/extract \
   -H "Authorization: Bearer cf_live_your_api_key_here" \
   -H "Content-Type: application/json" \
   -d '{
     "url": "https://store.example.com/item/123",
+    "prompt": "Extract the product name, USD price, and current stock availability",
+    "stealth": "auto",
     "json_schema": {
       "type": "object",
       "properties": {
         "product_name": { "type": "string" },
-        "price_usd": { "type": "number" }
+        "price_usd": { "type": "number" },
+        "in_stock": { "type": "boolean" }
       },
       "required": ["product_name", "price_usd"]
     }
   }'
+```
+
+**Response (`200 OK`):**
+```json
+{
+  "success": true,
+  "url": "https://store.example.com/item/123",
+  "data": {
+    "product_name": "Mechanical Keyboard Pro",
+    "price_usd": 149.99,
+    "in_stock": true
+  },
+  "metadata": {
+    "status_code": 200,
+    "cached": false,
+    "stealth_used": false,
+    "estimated_tokens": 140,
+    "latency_ms": 620,
+    "credits_used": 3
+  }
+}
 ```
 
 ### Search & Scrape (`POST https://api.clearfetch.dev/v1/search`)

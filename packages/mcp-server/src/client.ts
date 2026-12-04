@@ -129,7 +129,7 @@ export class ClearFetchApiClient {
     const url = `${this.baseUrl}${endpoint}`;
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
-      "User-Agent": "ClearFetch-MCP-Server/1.1.0",
+      "User-Agent": "ClearFetch-MCP-Server/1.1.1",
     };
 
     if (this.apiKey) {

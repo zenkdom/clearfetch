@@ -9,10 +9,10 @@ from clearfetch.types import (
     UsageResult,
     Metadata,
 )
-from clearfetch.integrations.langchain import ClearFetchLoader
+from clearfetch.integrations.langchain import ClearFetchLoader, ClearFetchTool
 from clearfetch.integrations.llamaindex import ClearFetchReader
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 __all__ = [
     "ClearFetch",
@@ -28,4 +28,5 @@ __all__ = [
     "Metadata",
     "ClearFetchLoader",
     "ClearFetchReader",
+    "ClearFetchTool",
 ]

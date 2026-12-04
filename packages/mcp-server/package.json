@@ -1,6 +1,6 @@
 {
   "name": "clearfetch",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "type": "module",
   "description": "Production-ready Model Context Protocol (MCP) server for ClearFetch (clearfetch.dev) - bypass Cloudflare, DataDome, and Turnstile to deliver clean Markdown, structured JSON, and full-page PNG/WebP screenshots to AI agents.",
   "main": "dist/index.js",

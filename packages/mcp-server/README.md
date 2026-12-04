@@ -28,9 +28,61 @@ npx -y clearfetch
 | Tool | Description | Key Parameters |
 | :--- | :--- | :--- |
 | `clearfetch_read` | Reads any URL (including Cloudflare/DataDome protected pages) as clean, token-optimized Markdown. | `url` (required), `stealth` ("auto" \| "force"), `max_age` (cache TTL in sec), `only_main_content` (bool) |
-| `clearfetch_extract` | Extracts typed JSON matching a strict schema from any webpage. | `url` (required), `json_schema` (required object), `prompt` (optional instruction) |
+| `clearfetch_extract` | Fetches the page and runs **AI structured extraction** using your `prompt` and `json_schema` (3 credits on success, 0 on error). | `url` (required), `json_schema` (required object), `prompt` (optional instruction), `stealth` ("auto" \| "force") |
 | `clearfetch_search` | Searches the web and returns full clean Markdown content of top results in one step. | `query` (required), `limit` (1-10, default 5), `scrape_results` (bool) |
 | `clearfetch_screenshot` | Captures a full-page, Retina HiDPI, mobile, dark-mode, or element-cropped PNG/JPEG/WebP screenshot and returns a native MCP image block. | `url` (required), `format` ("png" \| "jpeg" \| "webp"), `full_page` (bool), `dark_mode` (bool), `block_ads` (bool), `selector` (CSS) |
+
+### Example AI Structured Extraction (`clearfetch_extract`)
+
+MCP tool invocation arguments:
+```json
+{
+  "url": "https://quotes.toscrape.com/",
+  "prompt": "Extract the top 2 quotes and author names",
+  "json_schema": {
+    "type": "object",
+    "properties": {
+      "quotes": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "text": { "type": "string" },
+            "author": { "type": "string" }
+          },
+          "required": ["text", "author"]
+        }
+      }
+    },
+    "required": ["quotes"]
+  },
+  "stealth": "auto"
+}
+```
+
+Returned JSON payload:
+```json
+{
+  "success": true,
+  "url": "https://quotes.toscrape.com/",
+  "data": {
+    "quotes": [
+      {
+        "text": "The world as we have created it is a process of our thinking.",
+        "author": "Albert Einstein"
+      }
+    ]
+  },
+  "metadata": {
+    "status_code": 200,
+    "cached": false,
+    "stealth_used": false,
+    "estimated_tokens": 110,
+    "latency_ms": 640,
+    "credits_used": 3
+  }
+}
+```
 
 ---
 
@@ -47,7 +99,7 @@ In your n8n workflow with the **AI Agent** node:
      - Key: `CLEARFETCH_API_KEY`, Value: `cf_live_your_api_key_here`
 3. The AI Agent in n8n can now autonomously browse, unblock Turnstile-protected pages, and extract structured data!
 
-*(Alternatively in n8n, you can use the standard **HTTP Request node** directly against `https://api.clearfetch.dev/v1/read`).*
+*(Alternatively in n8n, you can install the official `n8n-nodes-clearfetch` community node or call `https://api.clearfetch.dev/v1/read` and `https://api.clearfetch.dev/v1/extract` directly with the HTTP Request node.)*
 
 ---
 

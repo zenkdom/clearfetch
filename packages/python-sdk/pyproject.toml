@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "clearfetch"
-version = "1.1.0"
+version = "1.1.1"
 description = "Official Python SDK for ClearFetch (clearfetch.dev) - Unblocked Web, Anti-Bot Markdown/JSON Extraction, and Web Screenshot API for AI Agents."
 readme = "README.md"
 requires-python = ">=3.9"
